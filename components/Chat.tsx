@@ -54,7 +54,8 @@ export default function Chat({ kb = DEFAULT_KB }: { kb?: string }) {
     try {
       const res = await fetch("/api/chat", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:newMsgs,knowledgeBase:kb})});
       const data = await res.json();
-      setMessages([...newMsgs, {role:"assistant",content:data.reply||"Error al procesar."}]);
+      const reply = data.reply || data.error || "Error al procesar.";
+      setMessages([...newMsgs, {role:"assistant",content:reply}]);
     } catch { setMessages([...newMsgs, {role:"assistant",content:"Error de conexión."}]); }
     setLoading(false);
   }

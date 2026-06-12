@@ -1,14 +1,24 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+const MODEL = "gemini-2.5-flash";
 
 export async function POST(req: NextRequest) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("Error en /api/chat: GEMINI_API_KEY no configurada");
+    return NextResponse.json(
+      { error: "API key no configurada en el servidor" },
+      { status: 500 }
+    );
+  }
+
   try {
     const { messages, knowledgeBase } = await req.json();
+    const genAI = new GoogleGenerativeAI(apiKey);
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: MODEL,
       systemInstruction: `Eres el asistente IA oficial de una franquicia gastronómica. Respondes EXCLUSIVAMENTE usando la base de conocimiento de la marca.
 
 REGLAS:
@@ -23,7 +33,6 @@ BASE DE CONOCIMIENTO:
 ${knowledgeBase}`,
     });
 
-    // Convertir historial al formato de Gemini
     const history = messages.slice(0, -1).map((m: { role: string; content: string }) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
